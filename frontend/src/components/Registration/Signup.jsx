@@ -36,7 +36,7 @@ const SignUpPage = () => {
     setError("");
     setSuccess("");
 
-    console.log(" Signup form submitted with data:");
+    console.log("📝 Signup form submitted with data:");
     console.log({
       username,
       email,
@@ -52,19 +52,20 @@ const SignUpPage = () => {
     }
 
     try {
-      console.log(" Sending signup request to backend...");
+      console.log("🚀 Sending signup request to backend...");
+
       const response = await axios.post("http://localhost:8000/api/api/auth/register/", {
         username,
         email,
-        password,
-        role: "member", // ✅ fixed role
+        password1: password, // ✅ Django expects password1
+        password2: confirmPassword, // ✅ Django expects password2
+        role: "member",
       });
 
       console.log("✅ Signup response:", response);
 
-      // On successful sign-up, show success message and redirect
-      if (response.status === 201) {
-        console.log(" Signup successful! Redirecting to login page...");
+      if (response.status === 201 || response.status === 200) {
+        console.log("🎉 Signup successful! Redirecting to login page...");
         setSuccess("Signup successful! Redirecting to the login page...");
         setTimeout(() => navigate("/"), 1000);
       }
@@ -79,13 +80,15 @@ const SignUpPage = () => {
           setError(errorData.username[0]);
         } else if (errorData.email) {
           setError(errorData.email[0]);
-        } else if (errorData.password) {
-          setError(errorData.password[0]);
+        } else if (errorData.password1) {
+          setError(errorData.password1[0]);
+        } else if (errorData.password2) {
+          setError(errorData.password2[0]);
         } else {
           setError("Signup failed. Please check your details and try again.");
         }
       } else {
-        setError("Signup failed. Please try again");
+        setError("Signup failed. Please try again.");
       }
     }
   };
