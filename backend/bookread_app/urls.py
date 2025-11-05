@@ -10,11 +10,13 @@ urlpatterns = [
     # === BOOKS ===
     # Public to authenticated users: search + filter
     path('books/', views.get_books, name='get_books'),  # Supports ?search=...&genre=...
-        
+    path('books/<int:book_id>/', views.get_book_by_id, name='get_book_by_id'),
+
     # Admin-only CRUD (only for books)
     path('api/admin/books/', views.create_book, name='create_book'),  # POST
     path('api/admin/books/<int:book_id>/', views.book_detail, name='book_detail'),  # PATCH/DELETE
-    
+
+
     # === GROUPS (User-only) ===
     path('api/groups/', views.get_groups, name='get_groups'),  # User's groups
     path('api/groups/book/<int:book_id>/', views.create_or_join_group, name='create_or_join_group'),

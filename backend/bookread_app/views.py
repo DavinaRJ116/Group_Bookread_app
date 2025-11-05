@@ -15,6 +15,7 @@ from .serializers import BookSerializer, GroupSerializer, ChapterSerializer, Dis
 from django.contrib.auth import login, authenticate
 from django.contrib.auth.forms import UserCreationForm
 
+# build-in registration
 @api_view(['POST'])
 @permission_classes([AllowAny])
 def register(request):
@@ -25,6 +26,8 @@ def register(request):
         return Response({"message": "Registered and logged in"}, status=status.HTTP_201_CREATED)
     return Response(form.errors, status=status.HTTP_400_BAD_REQUEST)
 
+
+# login ------------------------------------------------------------------
 @api_view(['POST'])
 @permission_classes([AllowAny])
 def login_view(request):
@@ -36,6 +39,7 @@ def login_view(request):
         return Response({"message": "Login successful"})
     return Response({"error": "Invalid credentials"}, status=status.HTTP_401_UNAUTHORIZED)
 
+# logout havent implement in frontend yet just for the functionality------------------
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
 def logout_view(request):
@@ -43,11 +47,13 @@ def logout_view(request):
     logout(request)
     return Response({"message": "Logged out"})
 
+
+
 # === BOOKS (User: list with search/filter; Admin: CRUD) ===
 
 
 @api_view(['GET'])
-@permission_classes([IsAuthenticated])
+@permission_classes([AllowAny])
 def get_books(request):
     """
     Search and filter books.
@@ -73,6 +79,18 @@ def get_books(request):
 
     serializer = BookSerializer(books, many=True)
     return Response(serializer.data)
+
+
+# getting book by
+@api_view(['GET'])
+@permission_classes([AllowAny])
+def get_book_by_id(request, book_id):
+    try:
+        book = Book.objects.get(id=book_id)
+        serializer = BookSerializer(book)
+        return Response(serializer.data)
+    except Book.DoesNotExist:
+        return Response({'error': 'Book not found'}, status=status.HTTP_404_NOT_FOUND)
 
 # Admin-only book views
 @api_view(['POST'])
