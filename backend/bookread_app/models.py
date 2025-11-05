@@ -29,13 +29,12 @@ class ReadingGroup(models.Model):
     name = models.CharField(max_length=200)
     book = models.ForeignKey(Book, on_delete=models.CASCADE, related_name='groups')
     members = models.ManyToManyField(User, related_name='reading_groups', blank=True)
-    reading_goals = models.TextField()
     start_date = models.DateField()
     end_date = models.DateField()
+    max_members = models.PositiveIntegerField(default=8) 
 
     def __str__(self):
-        return f"Group {self.id} - {self.name} for {self.book}"
-
+        return f"Group {self.id} - {self.name} reading {self.book.title}"
 
 # ===== CHAPTER =====
 class Chapter(models.Model):

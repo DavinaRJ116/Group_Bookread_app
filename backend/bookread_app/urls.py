@@ -10,6 +10,8 @@ urlpatterns = [
     # === BOOKS ===
     # Public to authenticated users: search + filter
     path('books/', views.get_books, name='get_books'),  # Supports ?search=...&genre=...
+    path('books/<int:book_id>/', views.get_book_detail, name='get_book_detail'),
+    path('books/<int:book_id>/groups/', views.get_groups_for_book, name='get_groups_for_book'),
         
     # Admin-only CRUD (only for books)
     path('api/admin/books/', views.create_book, name='create_book'),  # POST

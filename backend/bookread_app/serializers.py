@@ -5,7 +5,7 @@ from .models import Book, ReadingGroup, Chapter, Discussion, ChapterProgress
 
 
 class BookSerializer(serializers.ModelSerializer):
-    class Meta:
+   class Meta:
         model = Book
         fields = ['id', 'title', 'author', 'genre', 'description', 'total_chapters']
 
