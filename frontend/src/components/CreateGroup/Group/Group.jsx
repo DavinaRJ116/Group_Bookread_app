@@ -8,19 +8,12 @@ import {
   Paper,
   Grid,
   CircularProgress,
-  Chip,
-  List,
-  ListItem,
-  ListItemButton,
 } from "@mui/material";
 import { AddCircleOutline, RemoveCircleOutline } from "@mui/icons-material";
 import axios from "axios";
-import { useDispatch } from "react-redux";
-import { addGroup } from "../Slice/groupSlice";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 
 const Group = ({ token }) => {
-  const dispatch = useDispatch();
   const navigate = useNavigate();
   const location = useLocation();
   const book = location.state?.book;
@@ -29,23 +22,11 @@ const Group = ({ token }) => {
   const [readingGoals, setReadingGoals] = useState([
     { goal: "", startDate: "", endDate: "" },
   ]);
-  const [memberQuery, setMemberQuery] = useState("");
-  const [suggestions, setSuggestions] = useState([]);
-  const [selectedMembers, setSelectedMembers] = useState([]);
   const [isFormValid, setIsFormValid] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [createdGroup, setCreatedGroup] = useState(null);
 
-  // Loader while book not loaded
-  if (!book) {
-    return (
-      <Box sx={{ textAlign: "center", mt: 10 }}>
-        <CircularProgress />
-        <Typography mt={2}>Loading book details...</Typography>
-      </Box>
-    );
-  }
-
-  // ✅ Validate form
+  // Validate form
   useEffect(() => {
     const validGoals = readingGoals.every(
       (r) => r.goal.trim() && r.startDate && r.endDate
@@ -53,24 +34,7 @@ const Group = ({ token }) => {
     setIsFormValid(groupName.trim() && validGoals);
   }, [groupName, readingGoals]);
 
-  // 🧠 Search users dynamically
-  useEffect(() => {
-    const fetchUsers = async () => {
-      if (memberQuery.length < 2) return setSuggestions([]);
-      try {
-        const res = await axios.get(`/api/users/search/?q=${memberQuery}`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        setSuggestions(res.data);
-      } catch (err) {
-        console.error("Error fetching user suggestions", err);
-      }
-    };
-    const delay = setTimeout(fetchUsers, 400);
-    return () => clearTimeout(delay);
-  }, [memberQuery, token]);
-
-  // ➕ Add/Remove reading goals
+  // Add/remove reading goals
   const handleAddGoal = () => {
     setReadingGoals([...readingGoals, { goal: "", startDate: "", endDate: "" }]);
   };
@@ -84,41 +48,30 @@ const Group = ({ token }) => {
     setReadingGoals(updated);
   };
 
-  // ➕ Add member
-  const handleAddMember = (member) => {
-    if (!selectedMembers.some((m) => m.email === member.email)) {
-      setSelectedMembers([...selectedMembers, member]);
-    }
-    setMemberQuery("");
-    setSuggestions([]);
-  };
-
-  // ❌ Remove member
-  const handleRemoveMember = (email) => {
-    setSelectedMembers(selectedMembers.filter((m) => m.email !== email));
-  };
-
-  // ✅ Submit handler
+  // Submit handler
   const handleSubmit = async () => {
     if (!isFormValid) return;
 
     setLoading(true);
-    const payload = {
-      name: groupName,
-      reading_goals: JSON.stringify(readingGoals),
-      start_date: readingGoals[0].startDate,
-      end_date: readingGoals[0].endDate,
-      members: selectedMembers.map((m) => m.email),
-    };
-
     try {
-      await dispatch(addGroup({ bookId: book.id, payload, token })).unwrap();
+      const token = localStorage.getItem("token"); // make sure token is stored after login
+      const response = await axios.post(
+        `http://127.0.0.1:8000/api/groups/create/${book.id}/`,
+        {
+          name: groupName,
+          reading_goals: readingGoals,
+          start_date: readingGoals[0].startDate,
+          end_date: readingGoals[0].endDate,
+        },
+        {
+          headers: { Authorization: `Bearer ${token}` },
+        }
+      );
 
-      alert("✅ Group created successfully! Notifications sent to all members.");
-
-      // 🧭 Navigate to "Your Groups" page after successful creation
-      navigate("/your-groups");
-
+      setCreatedGroup(response.data);
+      setGroupName("");
+      setReadingGoals([{ goal: "", startDate: "", endDate: "" }]);
+      alert("✅ Group created successfully!");
     } catch (error) {
       console.error("Error creating group:", error);
       alert("Failed to create group. Try again.");
@@ -127,16 +80,27 @@ const Group = ({ token }) => {
     }
   };
 
+  if (!book) {
+    return (
+      <Box sx={{ textAlign: "center", mt: 10 }}>
+        <CircularProgress />
+        <Typography mt={2}>Loading book details...</Typography>
+      </Box>
+    );
+  }
+
   return (
     <Paper sx={{ p: 4, maxWidth: 700, mx: "auto", mt: 5 }}>
       <Typography variant="h5" fontWeight="bold" mb={2}>
         Create Reading Group
       </Typography>
 
+      {/* Book info */}
       <Typography variant="subtitle1" sx={{ mb: 2 }}>
-        <strong>Book:</strong> {book?.title} by {book?.author}
+        <strong>Book:</strong> {book.title} by {book.author}
       </Typography>
 
+      {/* Group Name */}
       <TextField
         label="Group Name"
         fullWidth
@@ -146,43 +110,10 @@ const Group = ({ token }) => {
         required
       />
 
-      {/* 👥 Add members */}
-      <Typography variant="subtitle1">Add Members by Email</Typography>
-      <TextField
-        label="Enter email"
-        fullWidth
-        sx={{ my: 2 }}
-        value={memberQuery}
-        onChange={(e) => setMemberQuery(e.target.value)}
-      />
-      {Array.isArray(suggestions) && suggestions.length > 0 && (
-  <List sx={{ border: "1px solid #ccc", borderRadius: 1, mb: 1 }}>
-    {suggestions.map((user) => (
-      <ListItem key={user.email} disablePadding>
-        <ListItemButton onClick={() => handleAddMember(user)}>
-          {user.email}
-        </ListItemButton>
-      </ListItem>
-    ))}
-  </List>
-)}
-
-      <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, mb: 3 }}>
-        {selectedMembers.map((m) => (
-          <Chip
-            key={m.email}
-            label={m.email}
-            onDelete={() => handleRemoveMember(m.email)}
-            color="primary"
-          />
-        ))}
-      </Box>
-
-      {/* 📚 Reading Goals */}
+      {/* Reading Goals */}
       <Typography variant="subtitle1" sx={{ mb: 1 }}>
         Reading Goals
       </Typography>
-
       {readingGoals.map((goal, index) => (
         <Grid container spacing={2} key={index} sx={{ mb: 2 }}>
           <Grid item xs={12} md={5}>
@@ -234,6 +165,7 @@ const Group = ({ token }) => {
         <AddCircleOutline />
       </IconButton>
 
+      {/* Create Group Button */}
       <Box sx={{ mt: 3, textAlign: "center" }}>
         <Button
           variant="contained"
@@ -243,6 +175,26 @@ const Group = ({ token }) => {
           {loading ? "Creating..." : "Create Group"}
         </Button>
       </Box>
+
+      {/* Display created group below */}
+      {createdGroup && (
+        <Box sx={{ mt: 4 }}>
+          <Typography variant="h6" fontWeight="bold" mb={2}>
+            Group Created:
+          </Typography>
+          <Typography variant="body1">
+            <strong>Group Name:</strong> {createdGroup.name}
+          </Typography>
+          <Typography variant="body2">
+            <strong>Reading Goals:</strong>
+          </Typography>
+          {createdGroup.reading_goals.map((goal, index) => (
+            <Typography key={index} variant="body2">
+              - {goal.goal} (Start: {goal.start_date}, End: {goal.end_date})
+            </Typography>
+          ))}
+        </Box>
+      )}
     </Paper>
   );
 };

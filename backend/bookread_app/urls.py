@@ -1,22 +1,23 @@
+
+
+
 from django.urls import path
 from . import views
 
 urlpatterns = [
     # === AUTH (Session-based, no JWT) ===
-    path('api/auth/register/', views.register, name='register'),
-    path('api/auth/login/', views.login_view, name='login'),
-    path('api/auth/logout/', views.logout_view, name='logout'),
-    
+    path("api/auth/register/", views.register, name="register"),
+    path("api/auth/login/", views.login_view, name="login"),
+    path("api/auth/logout/", views.logout_view, name="logout"),
+
     # === BOOKS ===
     # Public to authenticated users: search + filter
     path('books/', views.get_books, name='get_books'),  # Supports ?search=...&genre=...
-    path('books/<int:book_id>/', views.get_book_by_id, name='get_book_by_id'),
-
+        
     # Admin-only CRUD (only for books)
     path('api/admin/books/', views.create_book, name='create_book'),  # POST
     path('api/admin/books/<int:book_id>/', views.book_detail, name='book_detail'),  # PATCH/DELETE
-
-
+    
     # === GROUPS (User-only) ===
     path('api/groups/', views.get_groups, name='get_groups'),  # User's groups
     path('api/groups/book/<int:book_id>/', views.create_or_join_group, name='create_or_join_group'),
@@ -30,5 +31,5 @@ urlpatterns = [
     path('api/discussions/', views.create_discussion_post, name='create_discussion_post'),
     
     # === PROGRESS ===
-    path('api/progress/', views.get_user_progress, name='get_user_progress'),
+    path("api/progress/", views.get_user_progress, name="get_user_progress"),
 ]
