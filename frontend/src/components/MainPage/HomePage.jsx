@@ -26,18 +26,17 @@ const HomePage = () => {
         setUsername(storedUsername);
     }, []);
 
-    // ✅ fetch everything
+    // ✅ fetch everything without token
     useEffect(() => {
         const fetchData = async () => {
             try {
-                const token = localStorage.getItem("accessToken");
-                const headers = { Authorization: `Bearer ${token}` };
-
-                const booksResponse = await axios.get("http://localhost:8000/api/books/", { headers });
+                // Fetch books (no token required)
+                const booksResponse = await axios.get("http://localhost:8000/api/books/");
                 setBooks(booksResponse.data);
                 setFilteredBooks(booksResponse.data);
 
-                const notiResponse = await axios.get("http://localhost:8000/api/chapter-deadline-notifications/", { headers });
+                // Fetch notifications (still optional if your backend allows public access)
+                const notiResponse = await axios.get("http://localhost:8000/api/chapter-deadline-notifications/");
                 setNotifications(notiResponse.data);
             } catch (err) {
                 console.error(err);
@@ -82,44 +81,42 @@ const HomePage = () => {
 
     const genres = [...new Set(books.map((b) => b.genre))];
 
-   return (
-  <Box
-    sx={{
-      minHeight: "100vh",
-      background: "linear-gradient(135deg, #08B3E5 30%, #22E4AC 90%)",
-      color: "#fff",
-      display: "flex",
-    }}
-  >
-    {/* ✅ Sidebar Navbar */}
-    <Navbar handleLogout={handleLogout} />
+    return (
+        <Box
+            sx={{
+                minHeight: "100vh",
+                background: "linear-gradient(135deg, #08B3E5 30%, #22E4AC 90%)",
+                color: "#fff",
+                display: "flex",
+            }}
+        >
+            {/* Sidebar Navbar */}
+            <Navbar handleLogout={handleLogout} />
 
-    {/* ✅ Main Content Area */}
-    <Box sx={{ flex: 1, marginLeft: "200px", display: "flex", flexDirection: "column" }}>
-      <Header
-        username={username}
-        notifications={notifications}
-        anchorEl={anchorEl}
-        handleNotificationClick={handleNotificationClick}
-        handleClose={handleClose}
-        handleLogout={handleLogout}
-      />
+            {/* Main Content Area */}
+            <Box sx={{ flex: 1, marginLeft: "200px", display: "flex", flexDirection: "column" }}>
+                <Header
+                    username={username}
+                    notifications={notifications}
+                    anchorEl={anchorEl}
+                    handleNotificationClick={handleNotificationClick}
+                    handleClose={handleClose}
+                    handleLogout={handleLogout}
+                />
 
-      <BookSearchSection
-        searchTerm={searchTerm}
-        handleSearch={handleSearch}
-        selectedGenre={selectedGenre}
-        handleGenreChange={handleGenreChange}
-        genres={genres}
-        filteredBooks={filteredBooks}
-      />
+                <BookSearchSection
+                    searchTerm={searchTerm}
+                    handleSearch={handleSearch}
+                    selectedGenre={selectedGenre}
+                    handleGenreChange={handleGenreChange}
+                    genres={genres}
+                    filteredBooks={filteredBooks}
+                />
 
-      <Footer />
-    </Box>
-  </Box>
-);
-
-
+                <Footer />
+            </Box>
+        </Box>
+    );
 };
 
 export default HomePage;

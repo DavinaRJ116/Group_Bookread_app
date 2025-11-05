@@ -10,73 +10,76 @@ import {
 } from "@mui/material";
 import Alert from "@mui/material/Alert";
 import { Person, Lock, MenuBook, Login } from "@mui/icons-material";
-import client from "../../api/client";
+import axios from "axios";
 import { useNavigate } from "react-router-dom";
 
-const LoginPage = () => {
-  // intial states
-  // Manage form input values
-  const [formData, setFormData] = useState({ username: "", password: "" });
+// Helper to get CSRF token from cookie
+function getCookie(name) {
+  let cookieValue = null;
+  if (document.cookie && document.cookie !== "") {
+    const cookies = document.cookie.split(";");
+    for (let i = 0; i < cookies.length; i++) {
+      const cookie = cookies[i].trim();
+      if (cookie.startsWith(name + "=")) {
+        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+        break;
+      }
+    }
+  }
+  return cookieValue;
+}
 
-  // Manage success/error messages
+const LoginPage = () => {
+  const [formData, setFormData] = useState({ username: "", password: "" });
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
-
-  // For navigation after successful login
   const navigate = useNavigate();
 
-  // Updates state when user types for error handling
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData({ ...formData, [name]: value });
   };
 
-  // Handles login form submission
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
     setSuccess("");
 
     try {
-      console.log("🔄 Sending login request with:", formData.username);
+      const csrfToken = getCookie("csrftoken");
 
-      // ✅Make POST request to Django endpoint
-      const response = await client.post("api/auth/login/", {
-        username: formData.username,
-        password: formData.password,
-      });
+      // Login request using session auth
+      const response = await axios.post(
+        "http://127.0.0.1:8000/api/auth/login/",
+        {
+          username: formData.username,
+          password: formData.password,
+        },
+        {
+          withCredentials: true, // Important: sends session cookie
+          headers: {
+            "X-CSRFToken": csrfToken, // CSRF token for POST
+          },
+        }
+      );
 
-      console.log("Backend Response:", response.data);
-
-      // Check if backend confirmed successful login
       if (response.data.message === "Login successful") {
-        console.log("🎉 Login successful for user:", formData.username);
-
-        // Save username locally (optional)-------
+        setSuccess("Login successful! Redirecting...");
         localStorage.setItem("username", formData.username);
 
-        // save token if backend sends it (optional) -------
-        if (response.data.access) {
-          localStorage.setItem("accessToken", response.data.access);
-        }
-
-        // Show visual confirmation
-        setSuccess("Login successful! Redirecting to home...");
-
-        // Redirect to home after 1 second
+        // Redirect to home
         setTimeout(() => navigate("/home"), 1000);
       } else {
-        console.warn("⚠️ Unexpected login response:", response.data);
         setError("Unexpected response from server.");
       }
     } catch (err) {
-      console.error("❌ Login failed:", err);
+      console.error("Login failed:", err);
       if (err.response && err.response.status === 401) {
         setError("Invalid username or password.");
       } else if (err.response && err.response.status === 404) {
-        setError("Login endpoint not found. Check your Django URL path.");
+        setError("Login endpoint not found.");
       } else {
-        setError("Something went wrong. Please try again later.");
+        setError("Something went wrong. Please try again.");
       }
     }
   };
@@ -93,7 +96,6 @@ const LoginPage = () => {
         color: "#ffffff",
       }}
     >
-      {/* 🔹 App Header */}
       <Box sx={{ display: "flex", alignItems: "center", mb: 3 }}>
         <MenuBook sx={{ fontSize: 40, mr: 1, color: "#fff" }} />
         <Typography variant="h3" fontWeight="bold">
@@ -101,7 +103,6 @@ const LoginPage = () => {
         </Typography>
       </Box>
 
-      {/* 🔹 Login Heading */}
       <Box sx={{ display: "flex", alignItems: "center", mb: 2 }}>
         <Login sx={{ fontSize: 30, mr: 1 }} />
         <Typography variant="h5" fontWeight="bold">
@@ -109,19 +110,9 @@ const LoginPage = () => {
         </Typography>
       </Box>
 
-      {/* 🔹 Alerts */}
-      {success && (
-        <Alert severity="success" sx={{ mb: 2, width: "300px" }}>
-          {success}
-        </Alert>
-      )}
-      {error && (
-        <Alert severity="error" sx={{ mb: 2, width: "300px" }}>
-          {error}
-        </Alert>
-      )}
+      {success && <Alert severity="success" sx={{ mb: 2, width: "300px" }}>{success}</Alert>}
+      {error && <Alert severity="error" sx={{ mb: 2, width: "300px" }}>{error}</Alert>}
 
-      {/* 🔹 Login Form */}
       <Box
         component="form"
         onSubmit={handleSubmit}
@@ -136,7 +127,6 @@ const LoginPage = () => {
           boxShadow: 3,
         }}
       >
-        {/* Username Input */}
         <FormControl fullWidth margin="normal" variant="outlined">
           <Input
             required
@@ -144,15 +134,10 @@ const LoginPage = () => {
             placeholder="Username"
             value={formData.username}
             onChange={handleChange}
-            startAdornment={
-              <InputAdornment position="start">
-                <Person />
-              </InputAdornment>
-            }
+            startAdornment={<InputAdornment position="start"><Person /></InputAdornment>}
           />
         </FormControl>
 
-        {/* Password Input */}
         <FormControl fullWidth margin="normal" variant="outlined">
           <Input
             required
@@ -161,15 +146,10 @@ const LoginPage = () => {
             placeholder="Password"
             value={formData.password}
             onChange={handleChange}
-            startAdornment={
-              <InputAdornment position="start">
-                <Lock />
-              </InputAdornment>
-            }
+            startAdornment={<InputAdornment position="start"><Lock /></InputAdornment>}
           />
         </FormControl>
 
-        {/* Login Button */}
         <Button
           type="submit"
           variant="contained"
@@ -181,12 +161,9 @@ const LoginPage = () => {
           Login
         </Button>
 
-        {/* Signup Link */}
         <Typography mt={2} color="grey">
           Don’t have an account?{" "}
-          <Link href="/signup" underline="hover" color="primary">
-            Sign Up
-          </Link>
+          <Link href="/signup" underline="hover" color="primary">Sign Up</Link>
         </Typography>
       </Box>
     </Box>

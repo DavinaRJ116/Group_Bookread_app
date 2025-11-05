@@ -13,50 +13,62 @@ import { AddCircleOutline, RemoveCircleOutline } from "@mui/icons-material";
 import axios from "axios";
 import { useNavigate, useLocation } from "react-router-dom";
 
-const Group = ({ token }) => {
+// Helper to get CSRF cookie from browser
+function getCookie(name) {
+  let cookieValue = null;
+  if (document.cookie && document.cookie !== "") {
+    const cookies = document.cookie.split(";");
+    for (let i = 0; i < cookies.length; i++) {
+      const cookie = cookies[i].trim();
+      // Does this cookie string begin with the name we want?
+      if (cookie.startsWith(name + "=")) {
+        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+        break;
+      }
+    }
+  }
+  return cookieValue;
+}
+
+const Group = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const book = location.state?.book;
 
   const [groupName, setGroupName] = useState("");
-  const [readingGoals, setReadingGoals] = useState([
-    { goal: "", startDate: "", endDate: "" },
-  ]);
+  const [readingGoals, setReadingGoals] = useState([{ goal: "", startDate: "", endDate: "" }]);
   const [isFormValid, setIsFormValid] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [createdGroup, setCreatedGroup] = useState(null);
 
-  // Validate form
+  // Form validation
   useEffect(() => {
-    const validGoals = readingGoals.every(
-      (r) => r.goal.trim() && r.startDate && r.endDate
-    );
+    const validGoals = readingGoals.every(r => r.goal.trim() && r.startDate && r.endDate);
     setIsFormValid(groupName.trim() && validGoals);
   }, [groupName, readingGoals]);
 
-  // Add/remove reading goals
   const handleAddGoal = () => {
     setReadingGoals([...readingGoals, { goal: "", startDate: "", endDate: "" }]);
   };
+
   const handleRemoveGoal = (index) => {
-    const updated = readingGoals.filter((_, i) => i !== index);
-    setReadingGoals(updated);
+    setReadingGoals(readingGoals.filter((_, i) => i !== index));
   };
+
   const handleGoalChange = (index, field, value) => {
     const updated = [...readingGoals];
     updated[index][field] = value;
     setReadingGoals(updated);
   };
 
-  // Submit handler
   const handleSubmit = async () => {
     if (!isFormValid) return;
-
     setLoading(true);
+
     try {
-      const token = localStorage.getItem("token"); // make sure token is stored after login
+      const csrfToken = getCookie("csrftoken"); // Get CSRF from cookie
+
       const response = await axios.post(
-        `http://127.0.0.1:8000/api/groups/create/${book.id}/`,
+        `http://127.0.0.1:8000/api/groups/book/${book.id}/`,
         {
           name: groupName,
           reading_goals: readingGoals,
@@ -64,14 +76,16 @@ const Group = ({ token }) => {
           end_date: readingGoals[0].endDate,
         },
         {
-          headers: { Authorization: `Bearer ${token}` },
+          withCredentials: true, // Send session cookie
+          headers: {
+            "X-CSRFToken": csrfToken,
+          },
         }
       );
 
-      setCreatedGroup(response.data);
-      setGroupName("");
-      setReadingGoals([{ goal: "", startDate: "", endDate: "" }]);
       alert("✅ Group created successfully!");
+      navigate(`/books/${book.id}`, { state: { refreshGroups: true } });
+
     } catch (error) {
       console.error("Error creating group:", error);
       alert("Failed to create group. Try again.");
@@ -80,27 +94,20 @@ const Group = ({ token }) => {
     }
   };
 
-  if (!book) {
-    return (
-      <Box sx={{ textAlign: "center", mt: 10 }}>
-        <CircularProgress />
-        <Typography mt={2}>Loading book details...</Typography>
-      </Box>
-    );
-  }
+  if (!book) return (
+    <Box sx={{ textAlign: "center", mt: 10 }}>
+      <CircularProgress />
+      <Typography mt={2}>Loading book details...</Typography>
+    </Box>
+  );
 
   return (
     <Paper sx={{ p: 4, maxWidth: 700, mx: "auto", mt: 5 }}>
-      <Typography variant="h5" fontWeight="bold" mb={2}>
-        Create Reading Group
-      </Typography>
-
-      {/* Book info */}
+      <Typography variant="h5" fontWeight="bold" mb={2}>Create Reading Group</Typography>
       <Typography variant="subtitle1" sx={{ mb: 2 }}>
         <strong>Book:</strong> {book.title} by {book.author}
       </Typography>
 
-      {/* Group Name */}
       <TextField
         label="Group Name"
         fullWidth
@@ -110,10 +117,7 @@ const Group = ({ token }) => {
         required
       />
 
-      {/* Reading Goals */}
-      <Typography variant="subtitle1" sx={{ mb: 1 }}>
-        Reading Goals
-      </Typography>
+      <Typography variant="subtitle1" sx={{ mb: 1 }}>Reading Goals</Typography>
       {readingGoals.map((goal, index) => (
         <Grid container spacing={2} key={index} sx={{ mb: 2 }}>
           <Grid item xs={12} md={5}>
@@ -131,9 +135,7 @@ const Group = ({ token }) => {
               type="date"
               InputLabelProps={{ shrink: true }}
               value={goal.startDate}
-              onChange={(e) =>
-                handleGoalChange(index, "startDate", e.target.value)
-              }
+              onChange={(e) => handleGoalChange(index, "startDate", e.target.value)}
               fullWidth
               required
             />
@@ -144,9 +146,7 @@ const Group = ({ token }) => {
               type="date"
               InputLabelProps={{ shrink: true }}
               value={goal.endDate}
-              onChange={(e) =>
-                handleGoalChange(index, "endDate", e.target.value)
-              }
+              onChange={(e) => handleGoalChange(index, "endDate", e.target.value)}
               fullWidth
               required
             />
@@ -165,36 +165,11 @@ const Group = ({ token }) => {
         <AddCircleOutline />
       </IconButton>
 
-      {/* Create Group Button */}
       <Box sx={{ mt: 3, textAlign: "center" }}>
-        <Button
-          variant="contained"
-          disabled={!isFormValid || loading}
-          onClick={handleSubmit}
-        >
+        <Button variant="contained" disabled={!isFormValid || loading} onClick={handleSubmit}>
           {loading ? "Creating..." : "Create Group"}
         </Button>
       </Box>
-
-      {/* Display created group below */}
-      {createdGroup && (
-        <Box sx={{ mt: 4 }}>
-          <Typography variant="h6" fontWeight="bold" mb={2}>
-            Group Created:
-          </Typography>
-          <Typography variant="body1">
-            <strong>Group Name:</strong> {createdGroup.name}
-          </Typography>
-          <Typography variant="body2">
-            <strong>Reading Goals:</strong>
-          </Typography>
-          {createdGroup.reading_goals.map((goal, index) => (
-            <Typography key={index} variant="body2">
-              - {goal.goal} (Start: {goal.start_date}, End: {goal.end_date})
-            </Typography>
-          ))}
-        </Box>
-      )}
     </Paper>
   );
 };

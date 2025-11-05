@@ -8,6 +8,7 @@ import Group from "./components/CreateGroup/Group/Group";
 import Notification from "./components/Navbardetails/Notifications/Notification/Allnotification"
 
 import "./index.css"
+import YourGroups from "./components/CreateGroup/Group/YourGroup";
 
 function App() {
   return (
@@ -19,8 +20,9 @@ function App() {
 
        <Route path="/home" element={<HomePage />} />
        <Route path="/book/:bookId" element={<BookDescription/>}/>
-       <Route path="/group" element={<Group/>} />
+       <Route path="/groups" element={<Group/>} />
        <Route path="/notifications" element={<Notification/>}/>
+       <Route path="/your-groups" element={<YourGroups/>} />
         
       </Routes>
     </Router>

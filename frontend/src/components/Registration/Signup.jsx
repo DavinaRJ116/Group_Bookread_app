@@ -55,7 +55,7 @@ const SignUpPage = () => {
     try {
       console.log("🚀 Sending signup request to backend...");
           // will connect later with client-------
-      const response = await axios.post("http://localhost:8000/api/api/auth/register/", {
+      const response = await axios.post("http://localhost:8000/api/auth/register/", {
         username,
         email,
         password1: password, 

@@ -1,4 +1,5 @@
 from django.shortcuts import render
+from django.views.decorators.csrf import csrf_exempt
 from django.contrib.auth.models import User
 from django.contrib.auth import login, authenticate, logout
 from django.contrib.auth.forms import UserCreationForm
@@ -12,7 +13,7 @@ from django.utils import timezone
 from .models import Book, ReadingGroup, Chapter, Discussion, ChapterProgress
 from .serializers import BookSerializer, GroupSerializer, ChapterSerializer, DiscussionSerializer
 
-# === AUTH ===
+# === AUTH ==================================================================
 from django.contrib.auth import login, authenticate
 from django.contrib.auth.forms import UserCreationForm
 
@@ -74,129 +75,61 @@ def get_books(request):
     serializer = BookSerializer(books, many=True)
     return Response(serializer.data)
 
-# Admin-only book views
 
-        
-
-  # Authenticated users: need token
-@api_view(['GET'])
-@permission_classes([IsAuthenticated])
-def get_books_authenticated(request):
-    """
-    Search and filter books for authenticated users.
-    Query params:
-    - search: substring in title or author
-    - genre: exact match from GENRE_CHOICES
-    """
-    books = Book.objects.all()
-
-    # Search by title or author
-    search_query = request.query_params.get("search")
-    if search_query:
-        books = books.filter(
-            Q(title__icontains=search_query) | Q(author__icontains=search_query)
-        )
-
-    # Filter by genre
-    genre = request.query_params.get("genre")
-    if genre:
-        books = books.filter(genre=genre)
-
-    serializer = BookSerializer(books, many=True)
-    return Response(serializer.data)
-
-
-
-@api_view(['GET'])
+#---------------------------------------------------------------------------
+@api_view(["GET"])
 @permission_classes([AllowAny])
-def get_books(request):
-    """
-    Search and filter books.
-    Query params:
-      - search: substring in title or author
-      - genre: exact match from GENRE_CHOICES
-    """
+def book_list(request):
     books = Book.objects.all()
-
-    # Search by title or author (case-insensitive)
-    search_query = request.query_params.get('search', None)
-    if search_query:
-        books = books.filter(
-            title__icontains=search_query
-        ) | books.filter(
-            author__icontains=search_query
-        )
-
-    # Filter by genre (exact match)
-    genre = request.query_params.get('genre', None)
-    if genre:
-        books = books.filter(genre=genre)
-
     serializer = BookSerializer(books, many=True)
     return Response(serializer.data)
 
 
-@api_view(['POST'])
-@permission_classes([IsAuthenticated])
-def create_book(request):
-    """
-    Admin-only endpoint to create a new book.
-    """
-    if not request.user.is_superuser:
-        return Response({"error": "Admin only"}, status=status.HTTP_403_FORBIDDEN)
-
-    serializer = BookSerializer(data=request.data)
-    if serializer.is_valid():
-        serializer.save()
-        return Response(serializer.data, status=status.HTTP_201_CREATED)
-    return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-
-
-
-
-@api_view(["PATCH", "DELETE"])
-@permission_classes([IsAuthenticated])
+@api_view(["GET"])
+@permission_classes([AllowAny])
 def book_detail(request, book_id):
     try:
         book = Book.objects.get(id=book_id)
     except Book.DoesNotExist:
         return Response({"error": "Book not found"}, status=status.HTTP_404_NOT_FOUND)
 
-    if not request.user.is_superuser:
-        return Response({"error": "Admin only"}, status=status.HTTP_403_FORBIDDEN)
-
-    if request.method == "PATCH":
-        serializer = BookSerializer(book, data=request.data, partial=True)
-        if serializer.is_valid():
-            serializer.save()
-            return Response(serializer.data)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-
-    elif request.method == "DELETE":
-        book.delete()
-        return Response(status=status.HTTP_204_NO_CONTENT)
+    serializer = BookSerializer(book)
+    return Response(serializer.data)
 
 
 # ===================== GROUPS =====================
-
-
-
+@csrf_exempt
 @api_view(["POST"])
 @permission_classes([IsAuthenticated])
 def create_or_join_group(request, book_id):
+    """
+    Create a group or join an existing one.
+    - If a group with the same name exists for the book, user joins it (if not full)
+    - Otherwise, create a new group and add user as member
+    """
     data = request.data
     name = data.get("name")
     reading_goals = data.get("reading_goals", "")
 
-    # Create or get group
-    group, _ = ReadingGroup.objects.get_or_create(
+    if not name:
+        return Response({"error": "Group name is required"}, status=status.HTTP_400_BAD_REQUEST)
+
+    # Try to get existing group with the same name for this book
+    group, created = ReadingGroup.objects.get_or_create(
         name=name,
         book_id=book_id,
+        defaults={"reading_goals": reading_goals}
     )
 
-    # Add current user
-    group.members.add(request.user)
+    # If group already exists, check if user can join
+    if not created:
+        if request.user in group.members.all():
+            return Response({"error": "You are already a member of this group"}, status=status.HTTP_400_BAD_REQUEST)
+        if group.members.count() >= 20:
+            return Response({"error": "Group is full"}, status=status.HTTP_400_BAD_REQUEST)
 
+    # Add user as member
+    group.members.add(request.user)
     group.reading_goals = reading_goals
     group.save()
 
@@ -204,20 +137,25 @@ def create_or_join_group(request, book_id):
     return Response(serializer.data)
 
 
+#----------------------------------------------------------------
+################################# Return all reading groups for a specific book.
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
-def search_users(request):
-    query = request.GET.get("q", "").strip()
-    if query == "":
-        return Response([])
+def get_groups_for_book(request, book_id):
+    """
+    Return all reading groups for a specific book.
+    Limit group members to 20
+    """
+    groups = ReadingGroup.objects.filter(book_id=book_id)
+    serializer = GroupSerializer(groups, many=True)
+    data = serializer.data
 
-    users = User.objects.filter(
-        Q(username__icontains=query) | Q(email__icontains=query)
-    )
-    serializer = UserSerializer(users.distinct(), many=True)
-    return Response(serializer.data)
+    # Limit members displayed
+    for group in data:
+        group["members"] = group["members"][:20]
 
-
+    return Response(data)
+#-------------------------------------------------------------------------------
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
 def get_groups(request):
@@ -225,13 +163,6 @@ def get_groups(request):
     serializer = GroupSerializer(groups, many=True)
     return Response(serializer.data)
 
-
-@api_view(["GET"])
-@permission_classes([IsAuthenticated])
-def get_notifications(request):
-    notifications = Notification.objects.filter(recipient=request.user).order_by("-created_at")
-    serializer = NotificationSerializer(notifications, many=True)
-    return Response(serializer.data)
 
 
 # ===================== CHAPTERS =====================
