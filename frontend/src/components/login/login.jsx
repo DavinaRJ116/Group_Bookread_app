@@ -14,23 +14,24 @@ import client from "../../api/client";
 import { useNavigate } from "react-router-dom";
 
 const LoginPage = () => {
-  // 🔹 Manage form input values
+  // intial states
+  // Manage form input values
   const [formData, setFormData] = useState({ username: "", password: "" });
 
-  // 🔹 Manage success/error messages
+  // Manage success/error messages
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  // 🔹 For navigation after successful login
+  // For navigation after successful login
   const navigate = useNavigate();
 
-  // 🧠 Updates state when user types
+  // Updates state when user types for error handling
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData({ ...formData, [name]: value });
   };
 
-  // 🚀 Handles login form submission
+  // Handles login form submission
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
@@ -39,22 +40,22 @@ const LoginPage = () => {
     try {
       console.log("🔄 Sending login request with:", formData.username);
 
-      // ✅ Make POST request to Django endpoint
+      // ✅Make POST request to Django endpoint
       const response = await client.post("api/auth/login/", {
         username: formData.username,
         password: formData.password,
       });
 
-      console.log("✅ Backend Response:", response.data);
+      console.log("Backend Response:", response.data);
 
-      // ✅ Check if backend confirmed successful login
+      // Check if backend confirmed successful login
       if (response.data.message === "Login successful") {
         console.log("🎉 Login successful for user:", formData.username);
 
-        // Save username locally (optional)
+        // Save username locally (optional)-------
         localStorage.setItem("username", formData.username);
 
-        // Optional: save token if backend sends it
+        // save token if backend sends it (optional) -------
         if (response.data.access) {
           localStorage.setItem("accessToken", response.data.access);
         }

@@ -16,3 +16,10 @@ export const getGroups = async (token) => {
   });
   return response.data;
 };
+
+export const fetchGroupNotifications = async (token) => {
+  const response = await axios.get("http://127.0.0.1:8000/api/notifications/", {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  return response.data;
+};

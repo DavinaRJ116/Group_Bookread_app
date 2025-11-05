@@ -1,4 +1,5 @@
-// This component handles user sign-up functionality, allowing new users to register
+// Registration part for new users
+// //  allowing new users to register
 
 import { useState } from "react";
 import {
@@ -21,7 +22,7 @@ import { useNavigate } from "react-router";
 import axios from "axios";
 
 const SignUpPage = () => {
-  // Initial state
+  // Initial states
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -30,7 +31,7 @@ const SignUpPage = () => {
   const [success, setSuccess] = useState("");
   const navigate = useNavigate();
 
-  // Handle user signup
+  // Handles user signup
   const handleSignup = async (e) => {
     e.preventDefault();
     setError("");
@@ -44,7 +45,7 @@ const SignUpPage = () => {
       confirmPassword,
     });
 
-    // Check if passwords match
+    // Check if passwords matching or not
     if (password !== confirmPassword) {
       console.warn("⚠️ Passwords do not match!");
       setError("Passwords do not match.");
@@ -53,31 +54,31 @@ const SignUpPage = () => {
 
     try {
       console.log("🚀 Sending signup request to backend...");
-
+          // will connect later with client-------
       const response = await axios.post("http://localhost:8000/api/api/auth/register/", {
         username,
         email,
-        password1: password, // ✅ Django expects password1
-        password2: confirmPassword, // ✅ Django expects password2
+        password1: password, 
+        password2: confirmPassword, 
         role: "member",
       });
 
-      console.log("✅ Signup response:", response);
+      console.log("Signup response:", response);
 
       if (response.status === 201 || response.status === 200) {
-        console.log("🎉 Signup successful! Redirecting to login page...");
+        console.log("Signup successful! Redirecting to login page...");
         setSuccess("Signup successful! Redirecting to the login page...");
         setTimeout(() => navigate("/"), 1000);
       }
     } catch (err) {
-      console.error("❌ Signup failed:", err);
+      console.error("Signup failed:", err);
 
       if (err.response && err.response.data) {
         const errorData = err.response.data;
-        console.log("⚠️ Error details from backend:", errorData);
+        console.log("Error details from backend:", errorData);
 
         if (errorData.username) {
-          setError(errorData.username[0]);
+          setError(errorData.username[0]); // conditions for input fields--------
         } else if (errorData.email) {
           setError(errorData.email[0]);
         } else if (errorData.password1) {
@@ -105,11 +106,10 @@ const SignUpPage = () => {
         color: "#ffffff",
       }}
     >
-      {/* Page header with logo and title */}
       <Box sx={{ display: "flex", alignItems: "center", mb: 3, textAlign: "center" }}>
         <MenuBook sx={{ fontSize: 40, mr: 1, color: "#fff" }} />
         <Typography variant="h3" fontWeight="bold">
-          Group Book Reading Club
+          ReadNest
         </Typography>
       </Box>
 

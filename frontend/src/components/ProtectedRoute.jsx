@@ -1,4 +1,4 @@
-// ProtectedRoute.js
+// ProtectedRoute.js  just to know how things work-----------
 import { Navigate } from "react-router-dom";
 
 const ProtectedRoute = ({ allowedRoles, children }) => {

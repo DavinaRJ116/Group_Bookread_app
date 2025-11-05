@@ -6,6 +6,7 @@ import { useNavigate } from "react-router";
 import Header from "../MainPage/Header";
 import BookSearchSection from "../MainPage/BookSearchSection";
 import Footer from "../MainPage/Footer";
+import Navbar from "./Navbar/Navbar";
 
 const HomePage = () => {
     const navigate = useNavigate();
@@ -81,40 +82,44 @@ const HomePage = () => {
 
     const genres = [...new Set(books.map((b) => b.genre))];
 
-    return (
-        <Box
-            sx={{
-                minHeight: "100vh",
-                background: "linear-gradient(135deg, #08B3E5 30%, #22E4AC 90%)",
-                color: "#fff",
-                display: "flex",
-                flexDirection: "column",
-            }}
-        >
-            {/* ✅ Header */}
-            <Header
-                username={username}
-                notifications={notifications}
-                anchorEl={anchorEl}
-                handleNotificationClick={handleNotificationClick}
-                handleClose={handleClose}
-                handleLogout={handleLogout}
-            />
+   return (
+  <Box
+    sx={{
+      minHeight: "100vh",
+      background: "linear-gradient(135deg, #08B3E5 30%, #22E4AC 90%)",
+      color: "#fff",
+      display: "flex",
+    }}
+  >
+    {/* ✅ Sidebar Navbar */}
+    <Navbar handleLogout={handleLogout} />
 
-            {/* ✅ Main Book Search Section */}
-            <BookSearchSection
-                searchTerm={searchTerm}
-                handleSearch={handleSearch}
-                selectedGenre={selectedGenre}
-                handleGenreChange={handleGenreChange}
-                genres={genres}
-                filteredBooks={filteredBooks}
-            />
+    {/* ✅ Main Content Area */}
+    <Box sx={{ flex: 1, marginLeft: "200px", display: "flex", flexDirection: "column" }}>
+      <Header
+        username={username}
+        notifications={notifications}
+        anchorEl={anchorEl}
+        handleNotificationClick={handleNotificationClick}
+        handleClose={handleClose}
+        handleLogout={handleLogout}
+      />
 
-            {/* ✅ Footer */}
-            <Footer />
-        </Box>
-    );
+      <BookSearchSection
+        searchTerm={searchTerm}
+        handleSearch={handleSearch}
+        selectedGenre={selectedGenre}
+        handleGenreChange={handleGenreChange}
+        genres={genres}
+        filteredBooks={filteredBooks}
+      />
+
+      <Footer />
+    </Box>
+  </Box>
+);
+
+
 };
 
 export default HomePage;

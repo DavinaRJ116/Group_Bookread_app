@@ -17,10 +17,11 @@ import { AddCircleOutline, RemoveCircleOutline } from "@mui/icons-material";
 import axios from "axios";
 import { useDispatch } from "react-redux";
 import { addGroup } from "../Slice/groupSlice";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 
 const Group = ({ token }) => {
   const dispatch = useDispatch();
+  const navigate = useNavigate();
   const location = useLocation();
   const book = location.state?.book;
 
@@ -32,6 +33,7 @@ const Group = ({ token }) => {
   const [suggestions, setSuggestions] = useState([]);
   const [selectedMembers, setSelectedMembers] = useState([]);
   const [isFormValid, setIsFormValid] = useState(false);
+  const [loading, setLoading] = useState(false);
 
   // Loader while book not loaded
   if (!book) {
@@ -56,7 +58,9 @@ const Group = ({ token }) => {
     const fetchUsers = async () => {
       if (memberQuery.length < 2) return setSuggestions([]);
       try {
-        const res = await axios.get(`/api/users/search/?q=${memberQuery}`);
+        const res = await axios.get(`/api/users/search/?q=${memberQuery}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
         setSuggestions(res.data);
       } catch (err) {
         console.error("Error fetching user suggestions", err);
@@ -64,7 +68,7 @@ const Group = ({ token }) => {
     };
     const delay = setTimeout(fetchUsers, 400);
     return () => clearTimeout(delay);
-  }, [memberQuery]);
+  }, [memberQuery, token]);
 
   // ➕ Add/Remove reading goals
   const handleAddGoal = () => {
@@ -96,6 +100,9 @@ const Group = ({ token }) => {
 
   // ✅ Submit handler
   const handleSubmit = async () => {
+    if (!isFormValid) return;
+
+    setLoading(true);
     const payload = {
       name: groupName,
       reading_goals: JSON.stringify(readingGoals),
@@ -103,8 +110,21 @@ const Group = ({ token }) => {
       end_date: readingGoals[0].endDate,
       members: selectedMembers.map((m) => m.email),
     };
-    dispatch(addGroup({ bookId: book.id, payload, token }));
-    alert("Group created successfully!");
+
+    try {
+      await dispatch(addGroup({ bookId: book.id, payload, token })).unwrap();
+
+      alert("✅ Group created successfully! Notifications sent to all members.");
+
+      // 🧭 Navigate to "Your Groups" page after successful creation
+      navigate("/your-groups");
+
+    } catch (error) {
+      console.error("Error creating group:", error);
+      alert("Failed to create group. Try again.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -135,17 +155,18 @@ const Group = ({ token }) => {
         value={memberQuery}
         onChange={(e) => setMemberQuery(e.target.value)}
       />
-      {suggestions.length > 0 && (
-        <List sx={{ border: "1px solid #ccc", borderRadius: 1, mb: 1 }}>
-          {suggestions.map((user) => (
-            <ListItem key={user.email} disablePadding>
-              <ListItemButton onClick={() => handleAddMember(user)}>
-                {user.email}
-              </ListItemButton>
-            </ListItem>
-          ))}
-        </List>
-      )}
+      {Array.isArray(suggestions) && suggestions.length > 0 && (
+  <List sx={{ border: "1px solid #ccc", borderRadius: 1, mb: 1 }}>
+    {suggestions.map((user) => (
+      <ListItem key={user.email} disablePadding>
+        <ListItemButton onClick={() => handleAddMember(user)}>
+          {user.email}
+        </ListItemButton>
+      </ListItem>
+    ))}
+  </List>
+)}
+
       <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, mb: 3 }}>
         {selectedMembers.map((m) => (
           <Chip
@@ -216,10 +237,10 @@ const Group = ({ token }) => {
       <Box sx={{ mt: 3, textAlign: "center" }}>
         <Button
           variant="contained"
-          disabled={!isFormValid}
+          disabled={!isFormValid || loading}
           onClick={handleSubmit}
         >
-          Create Group
+          {loading ? "Creating..." : "Create Group"}
         </Button>
       </Box>
     </Paper>
